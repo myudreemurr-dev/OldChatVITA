@@ -5,6 +5,7 @@
 #include <cstring>
 #include <deque>
 #include <map>
+#include <pthread.h>
 #include <unordered_map>
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -250,8 +251,8 @@ struct Queue {
         lock.off();
         sceKernelSignalSema(ready, 1);
     }
-    static int serve(SceSize, void *arg) {
-        Queue *q = *(Queue **)arg;
+    static void *serve(void *arg) {
+        Queue *q = (Queue *)arg;
         for (;;) {
             sceKernelWaitSema(q->ready, 1, nullptr);
             q->lock.on();
@@ -260,16 +261,19 @@ struct Queue {
             q->lock.off();
             if (job) job();
         }
-        return 0;
+        return nullptr;
     }
     void start(int threads) {
         lock.make();
         ready = sceKernelCreateSema("ocq", 0, 0, 10000, nullptr);
-        Queue *self = this;
+        pthread_attr_t attr;
+        pthread_attr_init(&attr);
+        pthread_attr_setstacksize(&attr, 0x40000);          // TLS needs room
         for (int i = 0; i < threads; i++) {
-            SceUID t = sceKernelCreateThread("ocw", serve, 0x10000100, 0x40000, 0, 0, nullptr);
-            sceKernelStartThread(t, sizeof self, &self);
+            pthread_t t;
+            if (!pthread_create(&t, &attr, serve, this)) pthread_detach(t);
         }
+        pthread_attr_destroy(&attr);
     }
 };
 static Queue api_queue, picture_queue;
