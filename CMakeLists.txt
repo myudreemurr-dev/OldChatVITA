@@ -26,7 +26,7 @@ add_executable(oldchat src/main.c src/net.c src/json.c src/ws.c)
 target_link_libraries(oldchat
   vita2d ${CURL_STATIC_LIBRARIES} ssl crypto freetype png jpeg bz2 z pthread m
   SceDisplay_stub SceGxm_stub SceCtrl_stub SceSysmodule_stub ScePgf_stub ScePvf_stub
-  SceCommonDialog_stub SceAppUtil_stub SceNet_stub SceNetCtl_stub ScePower_stub)
+  SceCommonDialog_stub SceAppUtil_stub SceAppMgr_stub SceSharedFb_stub SceNet_stub SceNetCtl_stub ScePower_stub)
 
 vita_create_self(eboot.bin oldchat)
 vita_create_vpk(OldChatVita.vpk OLDC00001 eboot.bin
